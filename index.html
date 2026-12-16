@@ -24,6 +24,15 @@ canvas{position:fixed;left:0;top:0}
 @media (orientation:portrait){#rot{display:flex}}
 .plate{display:inline-flex!important;align-items:center;gap:8px;font-family:'Arial Black',Arial,sans-serif!important;letter-spacing:1px}.rg{border-left:2px solid #111;padding-left:6px;display:flex;flex-direction:column;align-items:center;font-size:14px;line-height:1.1}.rg small{font-size:9px}.fl{display:flex;flex-direction:column;width:16px;border:1px solid #111}.fl i{height:3px;display:block}.fl i:nth-child(1){background:#fff}.fl i:nth-child(2){background:#1c3f94}.fl i:nth-child(3){background:#d52b1e}
 #mm{pointer-events:auto;cursor:pointer}
+*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{position:fixed;inset:0;width:100%;height:100%}
+@media (pointer:coarse){
+#mm{left:auto!important;right:calc(14px + env(safe-area-inset-right,0px))!important;top:10px!important;bottom:auto!important;width:96px!important;height:96px!important}
+#sp{left:calc(14px + env(safe-area-inset-left,0px))!important;top:56px!important;bottom:auto!important;padding:4px 10px!important;pointer-events:none}
+#sp b{font-size:30px!important}#sp i{font-size:11px}
+.b[data-k=l]{left:calc(14px + env(safe-area-inset-left,0px))!important;bottom:14px!important;width:72px;height:72px}
+.b[data-k=r]{left:calc(100px + env(safe-area-inset-left,0px))!important;bottom:14px!important;width:72px;height:72px}
+}
 </style></head><body>
 <div id="rot">Поверните телефон горизонтально, чтобы играть</div>
 <div id="hud"><div id="sc"></div><div id="st" style="position:absolute;left:0;right:0;bottom:14px;text-align:center;font:700 18px sans-serif;text-shadow:0 2px 4px #000;color:#fff"></div><div id="dr"></div><div id="sp"><b id="kmh">000</b><i id="gr">км/ч</i></div><canvas id="mm" width="120" height="120"></canvas>
@@ -64,6 +73,11 @@ const $=i=>document.getElementById(i),PI=Math.PI;
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;document.body.prepend(R.domElement);
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(62,1,1,700);
 function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+/* iPhone меняет размер экрана с задержкой после поворота, поэтому проверяем сами */
+const fit=()=>{const r=R.getPixelRatio();if(Math.abs(R.domElement.width-Math.floor(innerWidth*r))>1||Math.abs(R.domElement.height-Math.floor(innerHeight*r))>1){rs();scrollTo(0,0)}};
+setInterval(fit,250);addEventListener('orientationchange',()=>setTimeout(fit,400));
+for(const v of['selectstart','contextmenu','gesturestart','dblclick'])document.addEventListener(v,e=>e.preventDefault());
+document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}));
 function tex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 S.background=tex(2,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#4f62a0');g.addColorStop(.5,'#e0957a');g.addColorStop(1,'#f6cf9a');x.fillStyle=g;x.fillRect(0,0,w,h)});
 S.fog=new THREE.Fog(0xe8b48c,60,360);
