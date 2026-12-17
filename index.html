@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><title>Bragunskiy Drift 3D</title>\n<meta name="description" content="Bragunskiy Drift 3D with real geographic satellite map view centered on Braguny, Chechnya.">
+<html lang="ru"><head><meta charset="utf-8"><title>Bragunskiy Drift 3D</title>
 <meta name="claude:search" content="Bragunskiy Drift: 3D-дрифт-игра с видом из-за машины в горизонтальном режиме. Карта села по скриншотам, гараж с 16 машинами (Лада, Kia, Hyundai, иномарки) и тюнингом: диски, посадка, неон, тонировка, российские номера. Похожа на мобильные игры про езду по городу.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap">
@@ -49,8 +49,6 @@ body,button,.b,input,select{font-family:'Russo One','Trebuchet MS',sans-serif}
 #menu button{width:min(260px,60vw);text-align:left;padding:clamp(7px,1.8vh,13px) 18px;font-size:16px;color:#fff;background:#1b1d21e6;border:0;border-left:4px solid #e0242f;border-radius:4px}
 #menu button:hover,#menu button:active{background:#b0141f}
 #load{height:4px;width:min(260px,60vw);background:#2a2c31;overflow:hidden}#load i{display:block;height:100%;width:40%;background:#e0242f;animation:run 1s infinite}@keyframes run{from{margin-left:-40%}to{margin-left:100%}}
-
-#fm{background:#101318!important}#fmc{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 </style></head><body>
 <div id="rot">Поверните телефон горизонтально, чтобы играть</div>
 <div id="hud"><div id="sc"></div><div id="st" style="position:absolute;left:0;right:0;bottom:14px;text-align:center;font:700 18px sans-serif;text-shadow:0 2px 4px #000;color:#fff"></div><div id="dr"></div><div id="sp"><b id="kmh">000</b><i id="gr">км/ч</i></div><canvas id="mm" width="120" height="120"></canvas>
@@ -100,42 +98,26 @@ for(const v of['selectstart','contextmenu','gesturestart','dblclick'])document.a
 document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}));
 function tex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 S.background=tex(2,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#4f62a0');g.addColorStop(.5,'#e0957a');g.addColorStop(1,'#f6cf9a');x.fillStyle=g;x.fillRect(0,0,w,h)});
-S.fog=new THREE.Fog(0xe8b48c,85,470);
+S.fog=new THREE.Fog(0xe8b48c,60,360);
 S.add(new THREE.HemisphereLight(0xffd9b0,0x3d4a2c,.8));
 const sun=new THREE.DirectionalLight(0xffb878,1.2);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=sc.bottom=-40;sc.right=sc.top=40;sc.far=150;S.add(sun,sun.target);
 
-/* ===== 3D-план Брагунов: ручная реконструкция по доступной спутниковой подложке; геометрия домов и дворов процедурная ===== */
+/* ===== КАРТА (метры). Правь RAW, чтобы повторить настоящие улицы ===== */
 /* Координаты в пикселях скриншота Apple Карт: [ширина, название, x,y, ...] */
-/* улицы перенесены со спутниковой карты (координаты картинки) */
-const SC=1.2,W2=(x,y)=>[x*SC,y*SC];
-const AL='улица Алхаматова',PB='улица 40 лет Победы',DG='Дагестанская улица';
-const RAW=[
-[9,AL,215,425,375,404,530,375,665,352,760,338,873,322,1000,318,1147,320,1280,327,1345,336],
-[8,'улица Буйнакского',205,368,350,350,500,325,562,312],
-[9,PB,668,418,760,406,873,395,1000,386,1148,390,1322,398],
-[9,DG,370,565,420,570,500,555,640,515,678,500,800,485,900,468,1050,500,1150,520,1200,505,1280,430,1345,365],
-[8,'улица Батырмурзаева',95,505,250,492,400,478,530,462,630,450,670,445],
-[9,'улица Кадырова',470,715,520,720,600,720,690,706,780,700,860,697,900,690,1000,655,1100,610,1180,580,1250,542,1318,470],
-[8,DG,200,730,290,705,430,665,470,640,510,620,590,580,640,570,700,578,800,590,880,602,1000,600,1100,610],
-[7,'',210,775,330,740,430,710,520,680,600,660,682,650,780,650,860,665,900,690],
-[7,'',195,868,300,845,400,825,412,760,445,700,490,640,510,620],
-[7,'',200,730,210,775,225,862],[7,'',360,505,370,565],
-[9,'',622,65,640,220,655,300,665,352,670,445,678,500,685,578,682,650,680,730],
-[7,'',855,230,868,325,873,395,880,470,900,468],
-[7,'',1147,258,1147,320,1148,390,1150,520,1170,578],
-[7,'',700,215,715,344],[7,'',1035,258,1035,318],
-[7,'',370,300,385,348,395,401],[7,'',530,375,545,455],
-[7,'',760,338,765,406,775,488],[7,'',1000,318,1000,386,1000,495],
-[7,'',760,488,772,586,780,650,780,700],[7,'',950,480,955,600,960,668]];
-const RIVERS=[[52,540,965,620,900,700,835,790,790,850,784,940,805,1050,860,1130,900,1240,935,1380,950]];
+/* дороги, реки и граница села из OpenStreetMap (© участники OSM, ODbL); 1 единица = 1 метр */
+const SC=1,W2=(x,y)=>[x,y];
+const RAW=[[9,"",-8,1803,357,1682],[7,"улица Кадырова",680,1585,695,1547,717,1490,768,1369,829,1291,874,1224,894,1206,941,1184,1030,1147,1086,1121,1104,1115,1126,1114,1141,1116,1175,1120],[7,"",1168,1487,1164,1410,1164,1395,1166,1374,1175,1365,1197,1356,1200,1319,1202,1279,1186,1200,1175,1120],[7,"Дагестанская улица",588,1108,596,1114,649,1115,722,1113,851,1099,943,1075,1091,1032,1150,1019,1179,1010,1194,997,1199,985,1208,979,1250,976,1399,983,1502,972,1548,952,1582,935,1598,923,1660,918,1727,930,1892,981,1971,1004,2072,1037,2129,1049,2195,1008,2265,948,2366,845,2416,787,2470,733,2515,700,2557,675],[7,"Набережная улица",680,1585,862,1600,1054,1620,1091,1576,1152,1512,1168,1487,1199,1439,1220,1383,1233,1371,1256,1356,1278,1345,1296,1342,1348,1343,1407,1347,1434,1341,1548,1329,1648,1337,1721,1321,1866,1246,2021,1169,2172,1100,2225,1077,2306,1030,2525,824,2796,570,3045,337],[7,"",2225,1077,2195,1008,2135,851,2112,769],[7,"Школьная улица",1179,1010,1175,817,1172,786,1156,703],[7,"улица Батырмурзаева",143,1013,594,969,844,939,1056,911,1074,913,1084,923],[7,"",588,1108,586,1096,594,969],[7,"",722,1113,761,1262,771,1288],[7,"",829,1291,771,1288,699,1299],[7,"улица Исмаилова",306,1521,768,1369,925,1320,1027,1294,1139,1280,1202,1279,1338,1284,1346,1280],[7,"улица 40 лет Победы",1598,790,2112,769,2122,768,2400,770],[7,"Гудермесская улица",357,1682,306,1521,284,1455],[7,"",1598,790,1593,643,1588,569,1587,526],[7,"улица Алхаматова",1156,703,1257,688,1593,643,1732,636,1886,628,2121,629,2364,631],[7,"",2122,768,2121,629,2119,508],[7,"Школьная улица",1156,703,1112,507,1021,161],[7,"Терская улица",1587,526,1642,520,1734,510,1901,505,2119,508,2323,510],[7,"",844,939,851,1099],[7,"улица Комарова",717,1490,809,1468,908,1438,920,1434,927,1423,926,1400,930,1390,941,1388,954,1389,973,1396,998,1407,1013,1411,1164,1410],[7,"улица Пушкина",1370,1195,1551,1298],[7,"улица Нурадилова",1582,935,1604,985,1607,1004,1606,1023,1619,1029,1688,1049,1693,1057,1692,1075,1677,1130,1666,1144,1668,1167],[7,"улица Буйнакского",310,741,937,625],[7,"",967,738,937,625,911,530,875,406],[7,"улица Алхаматова",1156,703,1058,718,967,738,340,855],[7,"",1084,923,1085,941,1091,1032],[7,"",1346,1280,1370,1195,1379,1156,1399,1062,1399,983],[7,"Первомайская улица",928,202,1058,718],[7,"",761,1262,874,1224],[7,"улица Титова",1548,1329,1550,1309,1551,1298,1556,1291,1562,1275,1581,1250,1590,1233,1597,1200,1602,1169],[7,"улица Кадырова",1786,1197,1814,1190,1850,1177,1866,1166,1870,1156,1870,1146,1867,1137],[7,"улица Кадырова",1867,1137,1885,1130,1943,1119,2102,1091,2115,1090,2141,1095,2172,1100],[7,"улица Гагарина",1867,1137,1859,1127,1859,1117,1878,1040,1889,990,1892,981],[7,"улица 40 лет Победы",2011,843,2070,851,2095,852,2135,851,2251,820],[7,"Новогрозненская улица",1498,388,1555,571],[7,"улица Орджоникидзе",1257,688,1242,625,1168,322],[7,"",1242,625,1343,605,1450,588,1555,571,1588,569],[7,"Грозненская улица",1302,421,1343,578,1343,605],[7,"Молодёжная улица",1403,408,1450,588],[9,"улица Кадырова",357,1682,547,1621,680,1585],[7,"",920,1434,927,1442,935,1455,954,1477,968,1484,999,1492,1012,1504,1050,1547,1091,1576],[4,"",1572,370,1568,345,1559,326,1510,144,1477,33],[7,"Щедринская улица",1587,526,1593,499,1594,478,1579,396,1572,370],[7,"улица 40 лет Победы",1175,817,1308,811,1431,799,1588,791,1598,790],[7,"",1598,923,1588,791],[7,"улица Кадырова",1175,1120,1192,1124,1342,1154,1379,1156,1452,1147,1488,1145,1509,1147,1573,1163,1602,1169,1628,1178,1668,1167,1705,1170,1763,1185,1786,1197,1808,1208,1866,1246],[7,"",1192,1124,1196,1101,1204,1043,1203,1027,1194,997],[7,"",911,530,283,642]];
+const RIVERS=[[45,-1225,9359,-1148,9265,-1104,9177,-1078,9079,-1058,9006,-1027,8944,-1002,8784,-1075,8459,-1311,8112,-1331,8076,-1327,8015,-1303,7934,-1257,7863,-1133,7731,-1074,7659,-1049,7587,-979,7458,-895,7379,-854,7342,-720,7290,-629,7258,-494,7241,-431,7224,-312,7157,-191,7131,-62,7133,51,7135,138,7094,200,7021,251,6919,264,6851,255,6750,223,6665,140,6577,77,6530,52,6512,13,6518,-18,6535,-32,6536,-51,6532,-93,6517,-158,6512,-241,6527,-292,6547,-350,6557,-426,6554,-515,6543,-607,6516,-720,6475,-901,6432,-1044,6405,-1221,6387,-1298,6376,-1387,6360,-1468,6304,-1510,6256,-1533,6193,-1543,6141,-1537,6069,-1516,6009,-1471,5939,-1416,5869,-1365,5825,-1311,5777,-1279,5731,-1041,5474,-1012,5409,-1006,5360,-1022,5310,-1080,5236,-1128,5202,-1264,5140,-1340,5102,-1366,5048,-1359,4989,-1342,4932,-1310,4860,-1263,4760,-1226,4524,-1181,4385,-1146,4335,-1098,4310,-1047,4285,-1001,4265,-964,4249,-931,4245,-878,4244,-786,4256,-723,4272,-595,4322,-505,4388,-453,4415,-404,4431,-323,4444,-254,4442,-197,4428,-153,4396,-135,4355,-120,4257,-117,4108,-122,4032,-127,3950,-131,3814,-133,3678,-122,3599,-99,3559,-22,3493,-9,3463,-7,3393,-33,3354,-85,3322,-160,3305,-276,3223,-544,3141,-607,3117,-625,3092,-646,3062,-659,3009,-651,2960,-605,2936,-518,2938,-433,2925,-329,2894,-250,2880,-111,2908,54,2969,212,3017,269,3015,299,2990,325,2939,326,2932,335,2875,329,2817,304,2777,257,2759,205,2765,158,2781,108,2810,54,2817,0,2798,-43,2744,-55,2683,-58,2619,-114,2508,-225,2403,-256,2346,-260,2286,-226,2216,-212,2154,-213,2076,-200,2051,-168,2039,-104,2015,-24,1978,122,1844,193,1824,291,1824,594,1906,828,1966,909,1959,977,1934,1030,1909,1088,1846,1140,1766,1189,1626,1223,1565,1261,1524,1330,1474,1380,1447,1425,1430,1485,1429,1542,1438,1619,1467,1872,1615,2037,1718,2228,1824,2327,1900,2389,1969,2423,2064,2428,2163,2417,2254,2421,2308,2454,2353,2500,2388,2574,2421,2717,2445,2841,2434,2936,2411,3005,2358,3060,2273,3069,2190,3058,2053,3020,1955,2946,1900,2754,1844,2639,1798,2580,1744,2531,1667,2521,1603,2539,1546,2577,1513,2634,1501,2815,1514,2955,1495,3013,1498,3063,1518,3107,1559,3178,1711,3226,1765,3302,1874,3327,1957,3326,2150,3352,2245,3453,2415,3524,2470,3607,2503,3677,2481,3726,2437,3751,2351,3790,2083,3792,1998,3742,1763,3739,1682,3746,1631,3767,1548,3819,1473,3875,1440,3948,1432,4033,1477,4069,1560,4064,1631,4041,1766,4069,1912,4062,2137,4065,2242,4099,2334,4180,2411,4295,2459,4442,2461,4532,2488,4586,2552,4599,2629,4571,2773,4578,2899,4633,2952,4722,2965,4785,2937,4834,2886,4857,2814,4855,2721,4827,2569,4759,2459,4698,2375,4658,2281,4641,2186,4658,2072,4726,1950,4752,1861,4741,1773,4689,1706,4544,1660,4463,1625,4407,1548,4372,1451,4351,1229,4353,1124,4377,1027,4422,972,4533,907],[140,-1285,-658,-1068,-516,65,-159,523,-159,994,-312,1327,-630,1574,-758,1887,-881,2228,-728,2915,-681,3294,-554,3742,-284,4186,173,4435,616,4533,907]];
+const CANALS=[[100,284,568,220,2051,-361,2810,-83],[100,284,-111,303,-1424,771,-2828,1255,-2804,1334,-2622,1802,-2651,2657,-2618,2763,-2524,3019],[326,2932,563,2740,672,2667,784,2629,917,2624,1449,2647,1553,2641,1598,2626,1642,2599,1734,2530,1780,2509,2421,2308]],OSMB=[[[1131,941],[1151,940],[1156,1012],[1137,1013]],[[1139,918],[1115,918],[1115,936],[1152,936],[1151,878],[1114,878],[1114,896],[1139,896]],[[1159,1053],[1174,1052],[1176,1083],[1162,1084]],[[1475,992],[1487,992],[1487,1002],[1475,1002]],[[887,1341],[895,1339],[898,1352],[908,1350],[904,1335],[915,1332],[921,1356],[893,1364]],[[881,1342],[884,1353],[878,1355],[881,1365],[891,1362],[886,1341]],[[921,1331],[933,1328],[936,1338],[924,1341]],[[1916,643],[1937,644],[1936,671],[1915,670]],[[1876,970],[1882,954],[1892,958],[1886,973]],[[1344,956],[1360,957],[1359,976],[1344,975]],[[2415,533],[2415,539],[2430,539],[2430,523],[2423,523],[2423,532]]],WOOD=[[1668,2642],[1796,2633],[1859,2632],[1918,2666],[2043,2713],[2114,2708],[2161,2771],[2454,2880],[2526,2905],[2545,2857],[2577,2832],[2633,2753],[2671,2774],[2709,2802],[2696,2814],[2651,2852],[2653,2870],[2684,2898],[2652,2916],[2629,2941],[2666,2963],[2778,3003],[2863,3044],[3025,3144],[3213,3214],[3340,3235],[3492,3288],[3623,3346],[3643,3325],[3626,3294],[3552,3255],[3556,3217],[3588,3152],[3602,3046],[3602,2947],[3575,2896],[3536,2877],[3536,2852],[3628,2813],[3678,2803],[3807,2753],[3882,2721],[3913,2717],[3918,2668],[3956,2602],[4052,2643],[4140,2652],[4236,2654],[4304,2663],[4321,2712],[4351,2742],[4374,2776],[4430,2831],[4428,2863],[4387,2906],[4323,2940],[4293,2933],[4309,2850],[4284,2849],[4270,2911],[4245,2976],[4250,2992],[4307,2992],[4360,2972],[4409,2953],[4429,2966],[4431,2980],[4453,2976],[4484,2881],[4527,2917],[4531,2845],[4531,2763],[4553,2671],[4561,2621],[4556,2586],[4540,2559],[4509,2524],[4469,2498],[4423,2491],[4334,2497],[4271,2489],[4216,2467],[4127,2416],[4086,2377],[4059,2335],[4042,2282],[4030,2214],[4030,2112],[4040,1958],[4039,1913],[4020,1834],[4013,1768],[4017,1719],[4038,1637],[4039,1574],[4030,1535],[3998,1506],[3961,1485],[3912,1474],[3863,1482],[3829,1509],[3798,1548],[3779,1609],[3773,1666],[3770,1753],[3780,1838],[3812,1962],[3811,2074],[3786,2263],[3772,2388],[3740,2465],[3690,2506],[3631,2530],[3567,2523],[3500,2487],[3424,2422],[3361,2336],[3319,2251],[3296,2179],[3295,2106],[3301,2018],[3292,1938],[3267,1869],[3209,1787],[3148,1727],[3122,1677],[3099,1624],[3082,1587],[3059,1551],[3018,1531],[2969,1522],[2902,1539],[2825,1554],[2742,1551],[2675,1539],[2636,1534],[2596,1544],[2561,1574],[2553,1614],[2562,1662],[2588,1709],[2644,1756],[2798,1826],[2904,1862],[2982,1888],[3020,1918],[3060,1980],[3086,2054],[3100,2241],[3072,2328],[3024,2387],[2941,2435],[2857,2456],[2744,2473],[2662,2473],[2585,2460],[2505,2433],[2436,2385],[2392,2340],[2374,2287],[2385,2233],[2400,2152],[2399,2101],[2386,2041],[2361,1986],[2329,1945],[2287,1914],[2204,1894],[2139,1900],[2068,1888],[2010,1874],[1988,1847],[1937,1827],[1890,1780],[1857,1704],[1826,1664],[1774,1623],[1689,1549],[1623,1497],[1548,1457],[1483,1446],[1434,1449],[1373,1467],[1321,1498],[1273,1544],[1232,1623],[1197,1705],[1133,1832],[1092,1892],[1037,1941],[991,1960],[934,1976],[898,1985],[837,1989],[786,1986],[690,1963],[629,1943],[477,1906],[355,1871],[305,1853],[273,1845],[240,1842],[213,1845],[186,1851],[163,1861],[136,1882],[80,1933],[46,1954],[20,1979],[-1,1996],[-32,2013],[-64,2023],[-108,2042],[-143,2059],[-156,2075],[-165,2091],[-169,2107],[-169,2127],[-153,2151],[-137,2164],[-132,2179],[-143,2205],[-151,2231],[-160,2266],[-165,2285],[-164,2311],[-156,2337],[-148,2357],[-146,2381],[-148,2407],[-147,2424],[-137,2441],[-105,2488],[-66,2529],[-34,2566],[13,2608],[51,2645],[85,2696],[109,2718],[124,2717],[142,2709],[155,2710],[173,2714],[189,2729],[200,2740],[217,2741],[235,2735],[266,2738],[295,2749],[323,2769],[342,2794],[354,2823],[356,2859],[353,2894],[361,2930],[355,2956],[336,2979],[307,3020],[275,3051],[246,3059],[200,3053],[162,3043],[102,3017],[51,2996],[19,2993],[-8,2992],[-34,2982],[-49,2968],[-105,2943],[-143,2932],[-151,2931],[-159,2937],[-175,2945],[-197,2946],[-249,2932],[-278,2922],[-299,2920],[-327,2924],[-382,2947],[-434,2963],[-462,2972],[-485,2979],[-508,2987],[-533,3012],[-548,3024],[-556,3030],[-524,3037],[-443,3054],[-271,3114],[-177,3186],[-147,3231],[-130,3251],[-114,3257],[-99,3266],[-83,3288],[-56,3302],[-30,3316],[-6,3338],[11,3370],[18,3396],[18,3422],[12,3469],[16,3501],[15,3550],[5,3596],[6,3625],[15,3658],[18,3679],[15,3695],[4,3713],[-51,3771],[-84,3811],[-97,3851],[-103,3914],[-96,3972],[-82,4022],[-66,4078],[-55,4121],[-51,4164],[-54,4201],[-66,4257],[-84,4315],[-98,4351],[-119,4382],[-135,4426],[-141,4475],[-150,4578],[-146,4675],[-134,4773],[-105,4934],[-86,5024],[-69,5090],[-64,5150],[-54,5212],[-47,5266],[-40,5336],[-29,5385],[-15,5428],[10,5507],[22,5591],[27,5671],[28,5749],[37,5787],[48,5801],[82,5828],[128,5862],[169,5914],[208,5995],[217,6031],[235,6020],[248,5948],[256,5875],[254,5848],[293,5759],[327,5649],[414,5421],[472,5285],[519,5165],[649,4889],[703,4704],[864,4292],[1004,3917],[992,3880],[1033,3832],[1077,3746],[1195,3437],[1283,3222],[1374,2988],[1414,2870],[1461,2733],[1526,2693],[1579,2689]];
 const pts=a=>{const p=[];for(let i=0;i<a.length;i+=2)p.push(W2(a[i],a[i+1]));return p};
 const ROADS=RAW.map(([w,n,...a])=>({n,w,p:pts(a)})),SG=[],WS=[];
 ROADS.forEach(r=>{for(let i=0;i<r.p.length-1;i++)SG.push([...r.p[i],...r.p[i+1],r.w])});
 RIVERS.forEach(([w,...a])=>{const p=pts(a);for(let i=0;i<p.length-1;i++)WS.push([...p[i],...p[i+1],w*SC])});
 function dWater(x,z){let m=1e9;for(const[a,b,c,d,w]of WS){const dx=c-a,dz=d-b;let t=((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz);t=Math.max(0,Math.min(1,t));const e=Math.hypot(x-a-t*dx,z-b-t*dz)-w/2;if(e<m)m=e}return m}
+const SPAWN=(()=>{const r=ROADS.filter(r=>r.n==='улица Алхаматова').sort((a,b)=>b.p.length-a.p.length)[0],i=r.p.length>>1,[a,b]=r.p[i-1],[c,d]=r.p[i];return{x:(a+c)/2,z:(b+d)/2,a:Math.atan2(d-b,c-a)}})();
 function dRoad(x,z){let m=1e9;for(const[a,b,c,d,w]of SG){const dx=c-a,dz=d-b;let t=((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz);t=Math.max(0,Math.min(1,t));const e=Math.hypot(x-a-t*dx,z-b-t*dz)-w/2;if(e<m)m=e}return m}
 const asph=tex(64,256,(x,w,h)=>{x.fillStyle='#3b3b40';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){x.fillStyle=`rgba(${Math.random()*90|0},${Math.random()*90|0},${Math.random()*90|0},.25)`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.fillStyle='#d9d4c0';x.fillRect(w/2-1,0,2,h*.45)});
-const gnd=new THREE.Mesh(new THREE.PlaneGeometry(2400,2200).rotateX(-PI/2),new THREE.MeshStandardMaterial({color:0x78824f,roughness:1}));gnd.position.set(800,0,600);gnd.receiveShadow=true;S.add(gnd);
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(5200,4400).rotateX(-PI/2),new THREE.MeshStandardMaterial({color:0x6b7a47,roughness:1}));gnd.position.set(1400,0,1100);gnd.receiveShadow=true;S.add(gnd);
 /* земля одним слоем: все дороги на одной высоте, порядок отрисовки вместо «этажей» — без щелей и мерцания */
 gnd.renderOrder=-10;gnd.material.depthWrite=false;
 const noise=(base,n)=>{const t=tex(128,128,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);for(let i=0;i<n;i++){x.fillStyle=Math.random()<.5?'#0002':'#fff1';x.fillRect(Math.random()*w,Math.random()*h,2,2)}});t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
@@ -144,7 +126,7 @@ for(const[a,b,c,d,w0]of segs){const w=(w0+extra)/2,L=Math.hypot(c-a,d-b)||1,nx=-
 if(disc)for(const[x,z]of[[a,b],[c,d]])for(let i=0;i<18;i++){p(x,z);p(x+Math.cos((i+1)*PI/9)*w,z+Math.sin((i+1)*PI/9)*w);p(x+Math.cos(i*PI/9)*w,z+Math.sin(i*PI/9)*w)}}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.computeVertexNormals();
 const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({roughness:1,depthWrite:false,side:THREE.DoubleSide,...opt}));m.renderOrder=order;m.receiveShadow=true;m.frustumCulled=false;S.add(m)};
-layer(WS,-9,{color:0xa89a74},9);layer(WS,-8,{color:0x2f5f86,roughness:.2,metalness:.35});
+layer(WS,-9,{color:0xa89a74},9);layer(CANALS.flatMap(a=>{const o=[];for(let i=0;i+3<a.length;i+=2)o.push([a[i],a[i+1],a[i+2],a[i+3],5]);return o}),-8,{color:0x3a6a80});layer(WS,-8,{color:0x2f5f86,roughness:.2,metalness:.35});
 layer(SG,-7,{map:noise('#a7a299',500)},6);layer(SG,-6,{map:noise('#85795f',900)},2.4);layer(SG,-5,{map:noise('#3a3a3f',1400)});
 /* прерывистая разметка, не на перекрёстках */
 const dash=[];SG.forEach((g,k)=>{const[a,b,c,d,w]=g;if(w<8)return;const L=Math.hypot(c-a,d-b),ux=(c-a)/L,uz=(d-b)/L;for(let t=3;t<L-4;t+=7){const x=a+ux*(t+1.5),z=b+uz*(t+1.5);
@@ -153,9 +135,9 @@ if(!cross)dash.push([a+ux*t,b+uz*t,a+ux*(t+3),b+uz*(t+3),.22])}});layer(dash,-4,
 /* дома, дворы, мечеть, школа */
 const HS=[];let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
 const hit=(x,z,p)=>HS.some(h=>Math.abs(x-h.x)<h.w/2+p&&Math.abs(z-h.z)<h.d/2+p);
-const BND=pts([180,283,640,218,642,212,898,182,915,252,1345,257,1345,450,1250,548,1000,662,865,718,865,738,745,742,650,830,625,822,600,858,400,828,390,822,118,893,88,470,218,425]);
-const inside=(x,z)=>{let c=false;for(let i=0,j=BND.length-1;i<BND.length;j=i++){const[a,b]=BND[i],[u,v]=BND[j];if((b>z)!=(v>z)&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c};
-const wood=(x,z)=>Math.hypot(x-255*SC,z-640*SC)<100*SC||(x<195*SC&&z>530*SC);
+const BND=[[78,944],[115,1100],[533,1078],[656,1315],[191,1455],[210,1694],[781,1559],[873,1573],[1068,1604],[1285,1455],[1732,1340],[2254,1090],[2525,824],[2796,570],[2743,491],[2476,624],[2432,474],[1738,477],[1610,341],[1208,363],[1097,78],[791,218],[836,514],[245,604],[328,900]];
+const poly=(P_,x,z)=>{let c=false;for(let i=0,j=P_.length-1;i<P_.length;j=i++){const[a,b]=P_[i],[u,v]=P_[j];if((b>z)!=(v>z)&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c};
+const inside=(x,z)=>poly(BND,x,z),wood=(x,z)=>poly(WOOD,x,z);
 const mat=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.85,...o}),boxG=new THREE.BoxGeometry(1,1,1),BT={},dm=new THREE.Object3D();
 const put=(key,geo,m,x,y,z,sx,sy,sz,yaw=0)=>{const b=BT[key]||(BT[key]={geo,m,a:[]});dm.position.set(x,y,z);dm.rotation.set(0,yaw,0);dm.scale.set(sx,sy,sz);dm.updateMatrix();b.a.push(dm.matrix.clone())};
 const wallT=c=>mat(0xffffff,{map:tex(128,128,(x,w,h)=>{x.fillStyle=c;x.fillRect(0,0,w,h);x.fillStyle='#0001';for(let y=0;y<h;y+=8)x.fillRect(0,y,w,1);for(const u of[18,76]){x.fillStyle='#eee8da';x.fillRect(u-3,37,40,50);x.fillStyle='#22324a';x.fillRect(u,40,34,44);x.fillStyle='#eee8da';x.fillRect(u+16,40,2,44)}})});
@@ -164,72 +146,43 @@ const roofG=new THREE.ConeGeometry(.7071,1,4).rotateY(PI/4),GATE=[0x6b3a26,0x2e5
 /* особые здания ставим первыми, чтобы дома их не занимали */
 const add3=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;S.add(o);return o};
 const sign=(t,x,y,z,w,yaw=0)=>{const m=add3(new THREE.PlaneGeometry(w,w/6),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,map:tex(512,86,(c,W,H)=>{c.fillStyle='#1d4f91';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.font='bold 40px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,W/2,H/2,W-20)})}),x,y,z);m.rotation.y=yaw;m.castShadow=false};
-{const[x,z]=W2(752,668),white=mat(0xf1ead9),gold=mat(0xd9a93a,{metalness:.9,roughness:.25}),green=mat(0x2f7a5a,{metalness:.4,roughness:.4});
+const free=(x,z,r)=>{for(let k=0;k<400;k++){const a=k*.7,d=k*.4,u=x+Math.cos(a)*d,v=z+Math.sin(a)*d;if(dRoad(u,v)>r&&dWater(u,v)>r)return[u,v]}return[x,z]};
+{const x=1310,z=1266,white=mat(0xf1ead9),gold=mat(0xd9a93a,{metalness:.9,roughness:.25}),green=mat(0x2f7a5a,{metalness:.4,roughness:.4});
 add3(new THREE.BoxGeometry(18,8,16),wallT('#e9dfc8'),x,4,z);add3(new THREE.BoxGeometry(19,.6,17),white,x,8.3,z);add3(new THREE.CylinderGeometry(5.2,5.2,2.4,24),white,x,9.8,z);
 add3(new THREE.SphereGeometry(5.4,32,16,0,PI*2,0,PI/2),green,x,11,z);add3(new THREE.ConeGeometry(.35,2.4,12),gold,x,17.4,z);
 for(const a of[-1,1])for(const b of[-1,1]){const u=x+a*10,v=z+b*9;add3(new THREE.CylinderGeometry(.9,1.1,19,16),white,u,9.5,v);add3(new THREE.CylinderGeometry(1.5,1.5,.5,16),white,u,15.5,v);add3(new THREE.ConeGeometry(1.15,4,16),green,u,21,v);add3(new THREE.SphereGeometry(.3,10,8),gold,u,23.3,v)}
 HS.push({x,z,w:22,d:20});sign('МЕЧЕТЬ',x,3,z+8.15,8)}
-{const[x,z]=W2(645,428),w=wallT('#e3b98a');add3(new THREE.BoxGeometry(34,7.6,13),w,x,3.8,z);const r=add3(roofG,ROOFS[1],x,9.2,z);r.scale.set(35,3.2,14);
-add3(new THREE.BoxGeometry(5,3.6,2),CAP,x,1.8,z+7);sign('ШКОЛА',x,5,z+6.65,10);HS.push({x,z,w:34,d:13})}
-/* жилые кварталы: отдельные участки с домом, двором, воротами и хозяйственной постройкой */
-const yardMat=mat(0x9a8b70),fenceM=mat(0x8c806c),yardRoad=mat(0x77746b);
-const parcelTaken=[];
-const nearParcel=(x,z,rx,rz)=>parcelTaken.some(a=>Math.abs(x-a.x)<(rx+a.rx)*.72&&Math.abs(z-a.z)<(rz+a.rz)*.72);
-ROADS.forEach((r,ri)=>r.p.slice(0,-1).forEach((a,i)=>{
- const b=r.p[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<18)return;
- const ux=dx/L,uz=dz/L;
- for(let side of [-1,1])for(let s0=13;s0<L-10;s0+=25.5){
-  const nx=-uz*side,nz=ux*side,off=r.w/2+17.5;
-  const x=a[0]+ux*s0+nx*off,z=a[1]+uz*s0+nz*off;
-  const alongYaw=Math.atan2(nx,nz),depth=25+rnd()*4,width=19+rnd()*4;
-  if(!inside(x,z)||wood(x,z)||dRoad(x,z)<9||dWater(x,z)<13||nearParcel(x,z,width,depth))continue;
-  const hx=x+nx*(depth*.20),hz=z+nz*(depth*.20);
-  if(!inside(hx,hz)||dRoad(hx,hz)<10||dWater(hx,hz)<12||hit(hx,hz,5))continue;
-  parcelTaken.push({x,z,rx:width/2,rz:depth/2});
-  const h=rnd()<.22?6.2:3.8,wi=rnd()*WALLS.length|0,ri2=rnd()*ROOFS.length|0;
-  const hw=9+rnd()*2.2,hd=7+rnd()*2;
-  HS.push({x:hx,z:hz,w:hw*.92,d:hd*.92});
-  put('w'+wi,boxG,WALLS[wi],hx,h/2,hz,hw,h,hd,alongYaw);
-  put('r'+ri2,roofG,ROOFS[ri2],hx,h+1.05,hz,hw+1.1,2.1,hd+1.1,alongYaw);
-  put('ch',boxG,FEN,hx+nx*2,h+1.5,hz+nz*2,.65,1.3,.65,alongYaw);
-  /* ограждение участка: две боковые стороны и задняя стенка; передняя часть оставляет въезд */
-  const sideX=width/2,front=-depth*.38,back=depth*.62,sideLen=back-front;
-  for(const signX of [-1,1]){
-   const fx=x+ux*sideX*signX+nx*(front+back)/2,fz=z+uz*sideX*signX+nz*(front+back)/2;
-   if(dRoad(fx,fz)>4)put('fe',boxG,fenceM,fx,.8,fz,.35,1.6,sideLen,alongYaw);
-  }
-  const bx=x+nx*back,bz=z+nz*back;
-  if(dRoad(bx,bz)>4)put('fe',boxG,fenceM,bx,.8,bz,width,1.6,.35,alongYaw+Math.PI/2);
-  /* две короткие секции у въезда и ворота */
-  const gy=front,gateX=x+nx*gy,gateZ=z+nz*gy;
-  for(const seg of [-1,1]){
-   const gx=gateX+ux*seg*(width*.31),gz=gateZ+uz*seg*(width*.31);
-   put('fe',boxG,FEN,gx,.78,gz,width*.34,1.55,.28,alongYaw+Math.PI/2);
-  }
-  const gateIndex=rnd()*GATE.length|0;put('g'+gateIndex,boxG,GATE[gateIndex],gateX,1.05,gateZ,3.2,2.1,.18,alongYaw+Math.PI/2);
-  /* короткая подъездная дорожка от ворот к улице */
-  const driveX=x-nx*(r.w/2+5),driveZ=z-nz*(r.w/2+5);
-  put('drive',boxG,yardRoad,(x+driveX)/2,0.035,(z+driveZ)/2,3.2,.07,Math.hypot(x-driveX,z-driveZ),alongYaw);
-  /* небольшая хозяйственная постройка в глубине двора */
-  if(rnd()<.48){
-   const bx2=hx+nx*10,bz2=hz+nz*10;
-   if(inside(bx2,bz2)&&dRoad(bx2,bz2)>8&&dWater(bx2,bz2)>10&&!hit(bx2,bz2,3)){
-    const ww=5+rnd()*2,dd=4.5+rnd()*1.5,hh=2.8;
-    HS.push({x:bx2,z:bz2,w:ww,d:dd});
-    const sw=rnd()*WALLS.length|0,sr=rnd()*ROOFS.length|0;
-    put('w'+sw,boxG,WALLS[sw],bx2,hh/2,bz2,ww,hh,dd,alongYaw);
-    put('r'+sr,roofG,ROOFS[sr],bx2,hh+.8,bz2,ww+1,1.6,dd+1,alongYaw);
-   }
-  }
- }
-}));
+/* здания по отметкам жителя на карте */
+{const block=(t,x,z,w,d,h,wc,rc,sw)=>{add3(new THREE.BoxGeometry(w,h,d),wallT(wc),x,h/2,z);const r=add3(roofG,ROOFS[rc],x,h+1.6,z);r.scale.set(w+1,3.2,d+1);HS.push({x,z,w,d});if(t){const e=w<d;sign(t,x+(e?w/2+.6:0),Math.min(h-.8,4.6),z+(e?0:d/2+.6),sw,e?PI/2:0)}};
+block('НОВАЯ ШКОЛА',1132,903,30,16,10,'#e8d3b0',3,12);
+block('СТАРАЯ ШКОЛА',1143,979,14,56,4.6,'#c9a27c',0,10);
+block('ДОМ КУЛЬТУРЫ — КУМЫКСКИЙ КЛУБ',1167,1066,20,18,7,'#e6dfd0',1,16);
+block('СПОРТЗАЛ',1122,754,28,28,9,'#9fb4c8',4,10)}
+/* кумыкские флаги: голубое полотнище, белый гребень, три жёлтые звезды */
+const flags=[];{const ft_=tex(384,256,(c,W,H)=>{c.fillStyle='#4db4ea';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.fillRect(92,176,200,22);for(const[u,h]of[[92,30],[145,60],[215,60],[268,30]])c.fillRect(u,176-h,24,h);
+c.fillStyle='#ffd21f';for(const[u,v]of[[130,75],[192,55],[254,75]]){c.beginPath();for(let i=0;i<10;i++){const a=i*PI/5-PI/2,r=i%2?8:20;c.lineTo(u+Math.cos(a)*r,v+Math.sin(a)*r)}c.fill()}});
+for(const[x,z]of[[1180,1072],[1324,1278],[1114,913]]){add3(new THREE.CylinderGeometry(.12,.16,11,8),CAP,x,5.5,z);
+const g=new THREE.PlaneGeometry(4.2,2.8,14,4).translate(2.1,0,0),m=add3(g,new THREE.MeshBasicMaterial({map:ft_,side:THREE.DoubleSide}),x+.1,9.5,z);m.castShadow=false;flags.push({g,b:g.attributes.position.array.slice()})}}
+setInterval(()=>{const t=performance.now()/260;flags.forEach(({g,b})=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=b[i*3];p.setZ(i,Math.sin(x*1.7-t)*.09*x)}p.needsUpdate=true})},50);
+/* дома, отмеченные в OSM, — по настоящим контурам */
+for(const p of OSMB){const cx=p.reduce((a,q)=>a+q[0],0)/p.length,cz=p.reduce((a,q)=>a+q[1],0)/p.length;if(hit(cx,cz,6))continue;const sh=new THREE.Shape(p.map(([x,z])=>new THREE.Vector2(x,-z)));const g=new THREE.ExtrudeGeometry(sh,{depth:4,bevelEnabled:false}).rotateX(-PI/2);const o=add3(g,mat(0xd9c7a3),0,0,0);const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...zs),d=Math.max(...zs);HS.push({x:(a+b)/2,z:(c+d)/2,w:b-a,d:d-c})}
+/* остальные дворы — приблизительные */
+let carry=8;SG.forEach(([a,b,c,d,w])=>{const L=Math.hypot(c-a,d-b),ux=(c-a)/L,uz=(d-b)/L;
+let s=carry;carry=Math.max(0,carry-L);if(s<L)carry=24-((L-s)%24);for(;s<L;s+=24)for(const q of[-1,1]){const nx=-uz*q,nz=ux*q,yaw=Math.atan2(nx,nz),o=w/2+10+rnd()*1.5,x=a+ux*s+nx*o,z=b+uz*s+nz*o,hw=8+rnd()*2,hd=6.5+rnd()*2;
+if(!inside(x,z)||wood(x,z)||dRoad(x,z)<7||dWater(x,z)<10||hit(x,z,2))continue;
+const h=rnd()<.3?5.6:3.4,wi=rnd()*5|0,ri=rnd()*6|0;HS.push({x,z,w:hw*.9,d:hd*.9});
+put('w'+wi,boxG,WALLS[wi],x,h/2,z,hw,h,hd,yaw);put('r'+ri,roofG,ROOFS[ri],x,h+1.1,z,hw+.9,2.2,hd+.9,yaw);put('ch',boxG,FEN,x+ux*2,h+1.7,z+uz*2,.6,1.4,.6,yaw);
+/* забор с воротами */
+const fx=a+ux*s+nx*(w/2+3),fz=b+uz*s+nz*(w/2+3),gi=rnd()*4|0;
+if(dRoad(fx,fz)>1.5){for(const[off,len]of[[-4.6,4.8],[3.6,6.8]]){const px=fx+ux*off,pz=fz+uz*off;if(dRoad(px,pz)>1){put('fe',boxG,FEN,px,.85,pz,len,1.7,.3,yaw);put('cp',boxG,CAP,px,1.75,pz,len+.1,.12,.42,yaw)}}
+put('g'+gi,boxG,GATE[gi],fx-ux*.9,1.15,fz-uz*.9,2.6,2.3,.16,yaw);for(const e of[-2.25,.45])put('cp',boxG,CAP,fx+ux*e,1.25,fz+uz*e,.4,2.5,.4,yaw)}
+/* дом или сарай в глубине двора */
+const bx=x+nx*13,bz=z+nz*13;if(inside(bx,bz)&&!wood(bx,bz)&&rnd()<.3&&dRoad(bx,bz)>7&&dWater(bx,bz)>10&&!hit(bx,bz,1.5)){const r2=rnd()*6|0,w2=(rnd()*5|0);HS.push({x:bx,z:bz,w:6,d:5});put('w'+w2,boxG,WALLS[w2],bx,1.4,bz,6.5,2.8,5,yaw);put('r'+r2,roofG,ROOFS[r2],bx,3.6,bz,7.2,1.6,5.7,yaw)}}});
 /* деревья */
 const leaf=[0x2f5a2a,0x3d6b2f,0x264a24].map(c=>mat(c,{flatShading:true})),trunk=mat(0x4a3626),ico=new THREE.IcosahedronGeometry(1,1),cyl=new THREE.CylinderGeometry(.15,.22,3,5);
 const tree=(x,z,k)=>{const t=1.5+rnd()*1.5,i=rnd()*3|0;put('l'+i,ico,leaf[i],x,2.6+t*.6,z,t*k,t*1.2*k,t*k);put('tk',cyl,trunk,x,1.5,z,1,1,1)};
-for(let i=0,n=0;i<1100&&n<20000;n++){const x=rnd()*1620,z=200+rnd()*880;if(inside(x,z)&&dRoad(x,z)>5&&dWater(x,z)>3&&!hit(x,z,1.5)){tree(x,z,1);i++}}
-for(let i=0;i<520;){const x=rnd()*1700-40,z=480+rnd()*780;if((wood(x,z)||!inside(x,z)&&z>(x<800?1010:1180-x*.45))&&dRoad(x,z)>6&&dWater(x,z)>4){tree(x,z,1.8);i++}}
-/* поля вокруг села */
-[[0,70,100,330],[140,70,230,150],[380,70,140,135],[540,70,70,130],[665,70,210,110],[900,70,330,170],[1235,70,110,170],[30,300,150,120]].forEach(([u,v,p,q],i)=>put('pf'+i%3,boxG,mat([0x5f6e3a,0x8a7a55,0x4f5f34][i%3]),(u+p/2)*SC,-.02,(v+q/2)*SC,p*SC-3,.05,q*SC-3));
+for(let i=0,n=0;i<3000&&n<60000;n++){const x=rnd()*2900,z=50+rnd()*1750;if(inside(x,z)&&dRoad(x,z)>5&&dWater(x,z)>3&&!hit(x,z,1.5)){tree(x,z,1);i++}}
+for(let i=0,n=0;i<1200&&n<40000;n++){const x=rnd()*3000,z=rnd()*2200-100;if((wood(x,z)||!inside(x,z)&&rnd()<.15)&&dRoad(x,z)>6&&dWater(x,z)>4){tree(x,z,1.8);i++}}
 for(const k in BT){const{geo,m,a}=BT[k],im=new THREE.InstancedMesh(geo,m,a.length);a.forEach((x,i)=>im.setMatrixAt(i,x));im.castShadow=!k.startsWith('pf');im.receiveShadow=true;im.frustumCulled=false;S.add(im)}
 /* таблички с названиями */
 ROADS.forEach(r=>{if(!r.n)return;for(const i of[0,r.p.length-2]){const[a,b]=r.p[i],[c,d]=r.p[i+1],L=Math.hypot(c-a,d-b),t=Math.min(12,L/2)/L,nx=-(d-b)/L,nz=(c-a)/L,o=r.w/2+1.8,x=a+(c-a)*t+nx*o,z=b+(d-b)*t+nz*o;sign(r.n,x,3,z,4.8,Math.atan2(c-a,d-b)+PI/2);add3(new THREE.CylinderGeometry(.08,.08,2.8,6),CAP,x,1.4,z)}});
@@ -238,7 +191,7 @@ const PO=new THREE.InstancedMesh(new THREE.CylinderGeometry(.1,.14,8,6),new THRE
 /* фонари на столбах */
 const LA=new THREE.InstancedMesh(new THREE.BoxGeometry(.7,.18,.34),new THREE.MeshBasicMaterial({color:0xffe2a0}),pl.length);pl.forEach((p,i)=>{dm.position.set(p[0],5.6,p[1]);dm.updateMatrix();LA.setMatrixAt(i,dm.matrix)});LA.frustumCulled=false;S.add(LA);
 /* въездной знак */
-{const[x,z]=W2(622,200);sign('БРАГУНЫ',x+11,3.6,z,9);for(const e of[-3.5,3.5])add3(new THREE.CylinderGeometry(.15,.15,3,8),CAP,x+11+e,1.5,z)}
+{const[x,z]=free(1330,1900,8);sign('БРАГУНЫ',x,3.6,z,9);for(const e of[-3.5,3.5])add3(new THREE.CylinderGeometry(.15,.15,3,8),CAP,x+e,1.5,z)}
 const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wv,3));S.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0x222222})));
 /* гараж-площадка */
 const G={x:2000,z:2000},fl=new THREE.Mesh(new THREE.CylinderGeometry(9,9.3,.3,48),new THREE.MeshStandardMaterial({color:0x2a2622,roughness:.4,metalness:.3}));fl.position.set(G.x,-.15,G.z);fl.receiveShadow=true;S.add(fl);
@@ -299,7 +252,7 @@ syncUI();buildCar();
 
 
 /* ===== ИГРА ===== */
-let mode='garage',P={x:720,z:436,a:-.17,vx:0,vz:0,spd:0},camA=-.17,score=0,drift=0,idle=0,combo=0,gAng=0;const keys={};
+let mode='garage',P={x:SPAWN.x,z:SPAWN.z,a:SPAWN.a,vx:0,vz:0,spd:0},camA=SPAWN.a,score=0,drift=0,idle=0,combo=0,gAng=0;const keys={};
 const MX=1500,mk=new THREE.InstancedMesh(new THREE.PlaneGeometry(.32,.7).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.55,depthWrite:false}),MX);mk.count=0;mk.frustumCulled=false;S.add(mk);let mi=0;
 function mark(x,z,a){dm.position.set(x,.045,z);dm.scale.set(1,1,1);dm.rotation.set(0,-a,0);dm.updateMatrix();mk.setMatrixAt(mi%MX,dm.matrix);mi++;mk.count=Math.min(mi,MX);mk.instanceMatrix.needsUpdate=true;dm.rotation.set(0,0,0)}
 const smt=tex(64,64,x=>{const r=x.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(235,235,235,.7)');r.addColorStop(1,'rgba(235,235,235,0)');x.fillStyle=r;x.fillRect(0,0,64,64)}),SM=[];let si=0;
@@ -307,7 +260,7 @@ for(let i=0;i<50;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smt
 const KM={ArrowUp:'up',w:'up',ArrowDown:'dn',s:'dn',ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'hb'},kk=e=>KM[e.key.length>1?e.key:e.key.toLowerCase()];
 addEventListener('keydown',e=>{const k=kk(e);if(k){keys[k]=1;e.preventDefault()}if(e.key==='r'&&mode==='play')respawn();if(e.key==='g')toGarage()});addEventListener('keyup',e=>{const k=kk(e);if(k)keys[k]=0});
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{keys[k]=1;e.preventDefault()});['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,()=>keys[k]=0))});
-function respawn(){P={x:720,z:436,a:-.17,vx:0,vz:0,spd:0};camA=-.17}
+function respawn(){P={x:SPAWN.x,z:SPAWN.z,a:SPAWN.a,vx:0,vz:0,spd:0};camA=SPAWN.a}
 function toPlay(){mode='play';$('garage').style.display='none';$('hud').style.display='block'}
 function toGarage(){mode='garage';$('garage').style.display='block';$('hud').style.display='none';syncUI()}
 $('go').onclick=toPlay;$('gb').onclick=toGarage;
@@ -335,83 +288,18 @@ $('sc').textContent='Очки: '+score;$('st').textContent=nearName();$('dr').te
 const x=mmx;x.clearRect(0,0,120,120);x.save();x.beginPath();x.arc(60,60,58,0,7);x.fillStyle='#14110fdd';x.fill();x.clip();x.translate(60,60);x.rotate(-P.a-PI/2);x.scale(.45,.45);x.translate(-P.x,-P.z);x.lineCap=x.lineJoin='round';x.strokeStyle='#3b6fc4';WS.forEach(([a,b,c,d,w])=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.lineWidth=w;x.stroke()});x.strokeStyle='#bdb7a8';x.lineCap='round';x.lineJoin='round';
 ROADS.forEach(r=>{x.beginPath();x.moveTo(...r.p[0]);r.p.slice(1).forEach(q=>x.lineTo(...q));x.lineWidth=r.w*1.6;x.stroke()});x.restore();
 x.fillStyle='#ff3b30';x.beginPath();x.moveTo(60,51);x.lineTo(66,67);x.lineTo(54,67);x.fill()}
-
 let mapOpen=false;
-let realMapZoom=16, realMapLayer='hybrid', realMapCenter={lat:43.4394285,lon:46.09673};
-let realMapDrag=null, realMapCache={};
-function tileXY(lon,lat,z){
- const n=Math.pow(2,z),r=lat*Math.PI/180;
- return {x:(lon+180)/360*n,y:(1-Math.asinh(Math.tan(r))/Math.PI)/2*n};
-}
-function loadMapTile(layer,z,x,y){
- const n=Math.pow(2,z);x=((x%n)+n)%n;
- const key=layer+'/'+z+'/'+x+'/'+y;
- if(realMapCache[key])return realMapCache[key];
- const im=new Image();im.crossOrigin='anonymous';im.src=
-  'https://server.arcgisonline.com/ArcGIS/rest/services/'+layer+'/MapServer/tile/'+z+'/'+y+'/'+x;
- realMapCache[key]=im;
- im.onload=()=>{if(mapOpen)drawRealMap()};
- im.onerror=()=>{im.dataset.failed='1';if(mapOpen)drawRealMap()};
- return im;
-}
-function drawRealMap(){
- const c=$('fmc'),W=c.width=innerWidth,H=c.height=innerHeight,x=c.getContext('2d');
- x.fillStyle='#11151c';x.fillRect(0,0,W,H);
- const z=realMapZoom,center=tileXY(realMapCenter.lon,realMapCenter.lat,z),cx=center.x*256,cy=center.y*256;
- const left=cx-W/2,top=cy-H/2,minX=Math.floor(left/256),maxX=Math.floor((left+W)/256),minY=Math.floor(top/256),maxY=Math.floor((top+H)/256);
- const layers=realMapLayer==='satellite'?['World_Imagery']:realMapLayer==='streets'?['World_Street_Map']:['World_Imagery','Reference/World_Transportation','Reference/World_Boundaries_and_Places'];
- for(let yy=minY;yy<=maxY;yy++)for(let xx=minX;xx<=maxX;xx++){
-  const px=xx*256-left,py=yy*256-top;
-  layers.forEach((layer,i)=>{
-   const im=loadMapTile(layer,z,xx,yy);
-   if(im.complete&&im.naturalWidth){
-    x.save();x.globalAlpha=i===0?1:.92;
-    try{x.drawImage(im,px,py,256,256)}catch(e){}
-    x.restore();
-   }
-  });
- }
- // Центр населённого пункта — фиксированная географическая отметка, не позиция машины.
- const mx=W/2,my=H/2;
- x.save();x.translate(mx,my);
- x.fillStyle='#e0242f';x.beginPath();x.arc(0,0,9,0,Math.PI*2);x.fill();
- x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
- x.fillStyle='#fff';x.font='bold 14px Arial';x.textAlign='left';x.shadowColor='#000';x.shadowBlur=5;x.fillText('Брагуны',15,-10);
- x.restore();
- x.fillStyle='#fff';x.font='bold 13px Arial';x.textAlign='left';x.shadowColor='#000';x.shadowBlur=4;
- x.fillText('БРАГУНЫ · '+(realMapLayer==='satellite'?'СПУТНИК':realMapLayer==='streets'?'СХЕМА':'ГИБРИД'),16,30);
- x.font='11px Arial';x.fillText('Карта села по реальным географическим координатам',16,49);
- x.textAlign='right';x.fillText('Картографические данные © Esri',W-12,H-12);
-}
-function setupRealMapControls(){
- if($('realMapTools'))return;
- const bar=document.createElement('div');bar.id='realMapTools';
- bar.style.cssText='position:absolute;left:12px;right:72px;top:12px;z-index:3;display:flex;gap:7px;flex-wrap:wrap;pointer-events:auto';
- const mk=(id,label,fn)=>{const b=document.createElement('button');b.id=id;b.textContent=label;b.style.cssText='border:1px solid #e0242f;background:#101318eF;color:#fff;border-radius:8px;padding:9px 12px;font:700 12px Arial;box-shadow:0 2px 8px #0008';b.onclick=fn;bar.append(b);return b};
- mk('mapSat','СПУТНИК',()=>{realMapLayer='satellite';drawRealMap()});
- mk('mapHybrid','ГИБРИД',()=>{realMapLayer='hybrid';drawRealMap()});
- mk('mapStreet','СХЕМА',()=>{realMapLayer='streets';drawRealMap()});
- mk('mapPlus','＋',()=>{realMapZoom=Math.min(19,realMapZoom+1);drawRealMap()});
- mk('mapMinus','－',()=>{realMapZoom=Math.max(12,realMapZoom-1);drawRealMap()});
- $('fm').append(bar);
- const note=document.createElement('div');note.id='mapNote';
- note.textContent='Перетаскивай карту пальцем. Масштаб меняется кнопками + / −.';
- note.style.cssText='position:absolute;left:12px;bottom:12px;z-index:3;color:#fff;background:#080a0dcc;padding:7px 10px;border-radius:7px;font:11px Arial;pointer-events:none';
- $('fm').append(note);
- const c=$('fmc');
- c.style.touchAction='none';
- c.onpointerdown=e=>{realMapDrag={x:e.clientX,y:e.clientY,center:{...realMapCenter}};c.setPointerCapture(e.pointerId)};
- c.onpointermove=e=>{if(!realMapDrag)return;const dx=e.clientX-realMapDrag.x,dy=e.clientY-realMapDrag.y,z=realMapZoom,scale=256*Math.pow(2,z);
-  const center=tileXY(realMapDrag.center.lon,realMapDrag.center.lat,z);
-  const px=center.x*256-dx,py=center.y*256-dy,n=Math.pow(2,z);
-  const lon=px/(256*n)*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*py/(256*n))))*180/Math.PI;
-  realMapCenter={lat,lon};drawRealMap()};
- c.onpointerup=c.onpointercancel=()=>{realMapDrag=null};
-}
-function openMap(){
- mapOpen=true;$('fm').style.display='block';
- setupRealMapControls();drawRealMap();
-}
+function openMap(){mapOpen=true;$('fm').style.display='block';const c=$('fmc'),W=c.width=innerWidth,H=c.height=innerHeight,x=c.getContext('2d');let a=1e9,b=1e9,e=-1e9,f=-1e9;
+ROADS.forEach(r=>r.p.forEach(q=>{a=Math.min(a,q[0]);e=Math.max(e,q[0]);b=Math.min(b,q[1]);f=Math.max(f,q[1])}));b-=40;f+=60;
+const pd=50,k=Math.min((W-2*pd)/(e-a),(H-2*pd)/(f-b)),ox=(W-(e-a)*k)/2-a*k,oy=(H-(f-b)*k)/2-b*k,TT=q=>[q[0]*k+ox,q[1]*k+oy];
+x.fillStyle='#1d2330';x.fillRect(0,0,W,H);x.lineCap=x.lineJoin='round';
+x.strokeStyle='#2a3f7a';WS.forEach(([a,b,c,d,w])=>{x.beginPath();x.moveTo(...TT([a,b]));x.lineTo(...TT([c,d]));x.lineWidth=w*k;x.stroke()});
+for(const pass of[1,0])ROADS.forEach(r=>{x.beginPath();r.p.forEach((q,i)=>{const t=TT(q);i?x.lineTo(t[0],t[1]):x.moveTo(t[0],t[1])});x.strokeStyle=pass?'#2c3446':'#8a93a8';x.lineWidth=Math.max(2,r.w*k*(pass?1.6:.9));x.stroke()});
+const best={};ROADS.forEach(r=>{if(!r.n)return;for(let i=0;i<r.p.length-1;i++){const l=Math.hypot(r.p[i+1][0]-r.p[i][0],r.p[i+1][1]-r.p[i][1]);if(!best[r.n]||l>best[r.n].l)best[r.n]={l,a:r.p[i],c:r.p[i+1]}}});
+x.font='bold 12px Arial,sans-serif';x.textAlign='center';x.lineWidth=3;x.strokeStyle='#14110f';x.fillStyle='#fff';
+for(const n in best){const o=best[n],p1=TT(o.a),p2=TT(o.c);let an=Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);if(Math.abs(an)>PI/2)an+=PI;x.save();x.translate((p1[0]+p2[0])/2,(p1[1]+p2[1])/2);x.rotate(an);x.strokeText(n,0,-6);x.fillText(n,0,-6);x.restore()}
+x.textAlign='left';x.font='900 30px Impact,sans-serif';x.fillStyle='#ff8a1f';x.fillText('Брагуны',20,44);
+const t=TT([P.x,P.z]);x.save();x.translate(t[0],t[1]);x.rotate(P.a);x.beginPath();x.moveTo(11,0);x.lineTo(-8,7);x.lineTo(-8,-7);x.closePath();x.fillStyle='#ff3b30';x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();x.restore()}
 function closeMap(){mapOpen=false;$('fm').style.display='none'}
 $('mm').onclick=openMap;$('mb').onclick=openMap;$('fmx').onclick=closeMap;
 addEventListener('keydown',e=>{if((e.key==='m'||e.key==='ь')&&mode==='play')mapOpen?closeMap():openMap()});
