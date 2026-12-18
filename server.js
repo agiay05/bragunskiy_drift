@@ -70,7 +70,7 @@ function onlineTick(now) {
   }
 }
 `;
-    html = html.replace("let last=performance.now();", bridge + "\\nlet last=performance.now();");
+    html = html.replace("let last=performance.now();", bridge + "\nlet last=performance.now();");
     html = html.replace("function loop(t){const dt=", "function loop(t){onlineTick(t);const dt=");
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.send(html);
