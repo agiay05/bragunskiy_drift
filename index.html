@@ -148,7 +148,7 @@ const roofG=new THREE.ConeGeometry(.7071,1,4).rotateY(PI/4),GATE=[0x6b3a26,0x2e5
 const add3=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;S.add(o);return o};
 const sign=(t,x,y,z,w,yaw=0)=>{const m=add3(new THREE.PlaneGeometry(w,w/6),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,map:tex(512,86,(c,W,H)=>{c.fillStyle='#1d4f91';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.font='bold 40px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,W/2,H/2,W-20)})}),x,y,z);m.rotation.y=yaw;m.castShadow=false};
 const free=(x,z,r)=>{for(let k=0;k<400;k++){const a=k*.7,d=k*.4,u=x+Math.cos(a)*d,v=z+Math.sin(a)*d;if(dRoad(u,v)>r&&dWater(u,v)>r)return[u,v]}return[x,z]};
-{const x=930,z=1410,white=mat(0xf1ead9),gold=mat(0xd9a93a,{metalness:.9,roughness:.25}),green=mat(0x2f7a5a,{metalness:.4,roughness:.4});
+{const x=1310,z=1266,white=mat(0xf1ead9),gold=mat(0xd9a93a,{metalness:.9,roughness:.25}),green=mat(0x2f7a5a,{metalness:.4,roughness:.4});
 add3(new THREE.BoxGeometry(18,8,16),wallT('#e9dfc8'),x,4,z);add3(new THREE.BoxGeometry(19,.6,17),white,x,8.3,z);add3(new THREE.CylinderGeometry(5.2,5.2,2.4,24),white,x,9.8,z);
 add3(new THREE.SphereGeometry(5.4,32,16,0,PI*2,0,PI/2),green,x,11,z);add3(new THREE.ConeGeometry(.35,2.4,12),gold,x,17.4,z);
 for(const a of[-1,1])for(const b of[-1,1]){const u=x+a*10,v=z+b*9;add3(new THREE.CylinderGeometry(.9,1.1,19,16),white,u,9.5,v);add3(new THREE.CylinderGeometry(1.5,1.5,.5,16),white,u,15.5,v);add3(new THREE.ConeGeometry(1.15,4,16),green,u,21,v);add3(new THREE.SphereGeometry(.3,10,8),gold,u,23.3,v)}
@@ -575,4 +575,4 @@ else{if(!drag)gAng+=dt*.35;car.g.visible=true;tx=G.x;tz=G.z;car.g.position.set(G
 fx(dt);person(dt);sun.position.set(tx-40,45,tz+25);sun.target.position.set(tx,0,tz);R.render(S,C);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script></body></html>
-Отображается файл "bragunskiy-drift-new-no-hill-mosque-komarova.html"
+Отображается файл "bragunskiy-drift-braguny-new.html"
